@@ -1,122 +1,72 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from "react";
+import Field from "./components/Field";
+import { calcEmi, inr } from "./utils/emi";
+import "./App.css";
 
-function App() {
-  const [count, setCount] = useState(0)
+const rules = {
+  amount: { min: 10000, max: 100000000 },
+  rate: { min: 1, max: 40 },
+  years: { min: 1, max: 30 },
+};
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function check(key, value) {
+  if (value === "") return "Required";
+  const n = Number(value);
+  const { min, max } = rules[key];
+  if (isNaN(n) || n < min || n > max) return `Enter ${min} to ${max}`;
+  return "";
 }
 
-export default App
+export default function App() {
+  const [form, setForm] = useState({ amount: "500000", rate: "9.5", years: "5" });
+
+  const errors = {};
+  for (const key in rules) errors[key] = check(key, form[key]);
+  const isValid = Object.values(errors).every((e) => !e);
+
+  const result = isValid
+    ? calcEmi(Number(form.amount), Number(form.rate), Number(form.years))
+    : null;
+
+  const update = (key) => (value) => setForm({ ...form, [key]: value });
+  const interestPct = result ? (result.interest / result.total) * 100 : 0;
+
+  return (
+    <main className="page">
+      <section className="left">
+        <h1>
+          What will this loan <em>really</em> cost?
+        </h1>
+        <Field label="I want to borrow" unit="₹" value={form.amount}
+          onChange={update("amount")} error={errors.amount} hint="Principal amount" />
+        <Field label="at an interest of" unit="% a year" value={form.rate}
+          onChange={update("rate")} error={errors.rate} hint="Yearly rate" />
+        <Field label="and pay it back in" unit="years" value={form.years}
+          onChange={update("years")} error={errors.years} hint="Loan tenure" />
+      </section>
+
+      <section className="right">
+        {result ? (
+          <>
+            <p className="small">You pay every month</p>
+            <p className="big">{inr(result.emi)}</p>
+
+            <div className="split">
+              <div className="principal" />
+              <div className="interest" style={{ width: interestPct + "%" }} />
+            </div>
+
+            <dl>
+              <dt>Total interest</dt>
+              <dd>{inr(result.interest)}</dd>
+              <dt>Total payment</dt>
+              <dd>{inr(result.total)}</dd>
+            </dl>
+          </>
+        ) : (
+          <p className="small">Fix the highlighted fields to see your EMI.</p>
+        )}
+      </section>
+    </main>
+  );
+}
