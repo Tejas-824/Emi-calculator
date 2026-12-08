@@ -1,4 +1,4 @@
-// Reducing balance EMI (same method banks use): P = loan, r = monthly rate, n = months
+// Reducing balance EMI (same method banks use):- P = loan, r = monthly rate, n = months
 export function calcEmi(amount, yearlyRate, years) {
   const n = years * 12;
   const r = yearlyRate / 12 / 100;
